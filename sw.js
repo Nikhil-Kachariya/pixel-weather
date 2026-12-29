@@ -1,5 +1,5 @@
 // Offline-forever app shell cache for Pixel Weather
-const CACHE = 'pixel-weather-v11';
+const CACHE = 'pixel-weather-v12';
 const API_HOSTS = new Set([
   'api.open-meteo.com',
   'geocoding-api.open-meteo.com',
@@ -17,6 +17,9 @@ const ASSETS = [
   './js/weather.js',
   './js/audio.js',
   './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
