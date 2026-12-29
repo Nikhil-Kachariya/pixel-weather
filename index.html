@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://get.geojs.io; base-uri 'self'; form-action 'none';" />
+  <title>Pixel Weather</title>
+  <meta name="description" content="Minimal free-forever cozy pixel-art weather app with animated landscapes, aurora borealis, cute companions, and live Open-Meteo forecasts." />
+  <meta name="theme-color" content="#262e49" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PixelWeather" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="backdrop-ambient">
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <main class="zen-stage">
+    <div class="card-stack">
+      <!-- Quiet corner utility icons -->
+      <div class="ghost-bar" aria-label="Quick actions">
+        <span class="ghost-hint" id="liveChip" hidden>
+          <button id="resetNowBtn" class="ghost-pill" title="Snap back to live hour">↺ Live</button>
+        </span>
+        <div class="ghost-icons">
+          <button id="saveSnapBtn" class="ghost-btn" title="Save pixel weather card as PNG" aria-label="Save snapshot">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </button>
+          <button id="openStylesBtn" class="ghost-btn" title="Styles & mascots (S)" aria-label="Open Style Studio">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/>
+              <circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/>
+              <circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/>
+              <circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            </svg>
+          </button>
+          <button id="installBtn" class="ghost-btn" title="Install free on phone" aria-label="Install app">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Weather Card (the whole app!) -->
+      <section class="card-frame" id="cardFrame">
+        <article class="weather-card" id="weatherCard">
+          <div class="scene-wrap" id="sceneWrap">
+            <canvas id="sceneCanvas" class="scene-canvas" width="320" height="216" aria-label="Animated pixel weather scene"></canvas>
+
+            <div class="card-hud">
+              <button id="cardLocationBtn" class="hud-left" title="Switch location (C)">
+                <div class="hud-city" id="hudCity">Glen Orrin</div>
+                <div class="hud-cond">
+                  <span id="hudCond">Morning mist</span>
+                  <span id="previewDot" class="preview-dot" title="Weather preview mode" hidden>✨</span>
+                </div>
+              </button>
+              <button id="hudTempBtn" class="hud-right" title="Toggle °C / °F (U)" aria-label="Toggle temperature unit">
+                <canvas id="tempCanvas" class="temp-pixel-canvas"></canvas>
+                <span id="tempSr" class="sr-only">7°C</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Navy Interactive Scrubber Panel -->
+          <div class="timeline-panel" id="timelinePanel">
+            <div class="scrubber-stage" id="scrubberStage" role="slider" aria-label="Scrub hour of day" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7" tabindex="0">
+              <div class="scrubber-head" id="scrubberHead">
+                <span class="scrubber-time" id="scrubberTime">7 am</span>
+                <div class="scrubber-badge">
+                  <span class="orb-icon" id="orbIcon"></span>
+                  <canvas id="miniMascotCanvas" class="mini-mascot-canvas" width="20" height="18" hidden></canvas>
+                </div>
+              </div>
+              <div class="bars-row" id="barsRow"></div>
+            </div>
+
+            <div class="timeline-axis">
+              <span class="axis-label">12 am</span>
+              <span class="axis-label">6 am</span>
+              <span class="axis-label">Noon</span>
+              <span class="axis-label">6 pm</span>
+              <button id="soundBtn" class="sound-btn" title="Toggle ambient sound (M)" aria-label="Toggle sound" aria-pressed="false">
+                <svg id="soundIconOff" viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
+                  <path d="M2 6h3l4-3v10l-4-3H2V6zm9 0.5l1.5 1.5L14 6.5 15 7.5 13.5 9 15 10.5l-1 1-1.5-1.5L11 11.5l-1-1L11.5 9 10 7.5l1-1z"/>
+                </svg>
+                <svg id="soundIconOn" viewBox="0 0 16 16" width="15" height="15" fill="currentColor" hidden>
+                  <path d="M2 6h3l4-3v10l-4-3H2V6zm9 0h1v4h-1V6zm2-2h1v8h-1V4z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Quiet collapsible Details toggle -->
+      <button id="detailsToggleBtn" class="details-toggle" aria-expanded="false" aria-controls="detailsDrawer">
+        <span class="dt-dot" id="statusDot"></span>
+        <span id="detailsToggleLabel">Forecast &amp; details</span>
+        <span class="dt-chevron" id="dtChevron">▾</span>
+      </button>
+
+      <!-- Collapsible Minimal Details Drawer (hidden by default for zen simplicity) -->
+      <section class="details-drawer" id="detailsDrawer" hidden>
+        <div class="stats-grid" aria-label="Weather details">
+          <div class="stat-pill"><span class="stat-k">Feels</span><span class="stat-v" id="statFeels">6°</span></div>
+          <div class="stat-pill"><span class="stat-k">Rain</span><span class="stat-v" id="statRain">12%</span></div>
+          <div class="stat-pill"><span class="stat-k">Wind</span><span class="stat-v" id="statWind">7 km/h</span></div>
+          <div class="stat-pill"><span class="stat-k">Humidity</span><span class="stat-v" id="statHum">88%</span></div>
+        </div>
+
+        <div class="sun-row">
+          <span>Sunrise <strong id="sunRiseText">6:42 am</strong></span>
+          <span class="sun-sep">•</span>
+          <span>Sunset <strong id="sunSetText">5:58 pm</strong></span>
+        </div>
+
+        <div class="week-strip" id="weekStrip" aria-label="7-day forecast"></div>
+
+        <div class="drawer-foot">
+          <button id="quickMoodBtn" class="subtle-link">✨ Cycle mood</button>
+          <span id="statusText" class="updated-text">Open-Meteo</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Subtle toast feedback (e.g. "Saved PNG postcard") -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- Style Studio Modal Sheet -->
+  <div class="sheet-backdrop" id="stylesModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Style Studio">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Customize</h2>
+        <div class="sheet-head-actions">
+          <button id="shuffleStyleBtn" class="sheet-pill-btn" title="Try a random combo">🎲 Surprise</button>
+          <button class="sheet-close" data-close="stylesModal" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <div class="group-label">Scene</div>
+        <div class="choice-grid scenes-grid" id="sceneChoices"></div>
+
+        <div class="group-label">Pet</div>
+        <div class="choice-grid mascots-grid" id="mascotChoices"></div>
+
+        <div class="group-label">Colors</div>
+        <div class="choice-grid palettes-grid" id="paletteChoices"></div>
+
+        <div class="group-label">Look &amp; Feel</div>
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <div class="tr-text">
+              <span>Northern lights</span>
+              <small>Glowing sky ribbons at night</small>
+            </div>
+            <div class="seg-ctrl" id="auroraCtrl">
+              <button data-val="auto">Auto</button>
+              <button data-val="on">On</button>
+              <button data-val="off">Off</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-text">
+              <span>Background</span>
+              <small>Full screen glow or card border</small>
+            </div>
+            <div class="seg-ctrl" id="backdropCtrl">
+              <button data-val="ambient">Full</button>
+              <button data-val="framed">Border</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-text">
+              <span>Pixel texture</span>
+              <small>Fine vs chunky retro dots</small>
+            </div>
+            <div class="seg-ctrl" id="ditherCtrl">
+              <button data-val="bayer8">Fine</button>
+              <button data-val="bayer4">Retro</button>
+              <button data-val="bayer2">Coarse</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-label">Test Weather <span class="group-sub">• just for preview</span></div>
+        <div class="mood-grid" id="moodOverrideCtrl">
+          <button data-val="live">● Live</button>
+          <button data-val="clear">☀️ Clear</button>
+          <button data-val="fog">🌫️ Mist</button>
+          <button data-val="rain">🌧️ Rain</button>
+          <button data-val="thunder">⛈️ Storm</button>
+          <button data-val="snow">❄️ Snow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cities / Search Modal Sheet -->
+  <div class="sheet-backdrop" id="citiesModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Locations">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Locations</h2>
+        <button class="sheet-close" data-close="citiesModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="search-row">
+          <input id="citySearchInput" type="search" placeholder="Search any city worldwide..." autocomplete="off" />
+        </div>
+
+        <div id="searchResults" class="city-list"></div>
+
+        <div class="group-label">Saved Places</div>
+        <div id="savedCitiesList" class="city-list"></div>
+
+        <div class="group-label">Scenic Presets</div>
+        <div id="presetCitiesList" class="city-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App Free Forever Guide -->
+  <div class="sheet-backdrop" id="installModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Install as Mobile App">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Use Free Forever on Phone</h2>
+        <button class="sheet-close" data-close="installModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sheet-body install-body">
+        <p class="install-intro">
+          100% free with zero accounts, zero API keys, and never expires. Add it to your phone home screen to launch full-screen — even offline.
+        </p>
+
+        <button id="nativeInstallBtn" class="primary-install-btn" hidden>Install App Now</button>
+
+        <div class="install-card">
+          <strong>📱 iPhone / iPad (Safari)</strong>
+          <ol>
+            <li>Open this app link in <b>Safari</b>.</li>
+            <li>Tap the <b>Share</b> button at the bottom.</li>
+            <li>Scroll down &amp; tap <b>Add to Home Screen</b>.</li>
+          </ol>
+        </div>
+
+        <div class="install-card">
+          <strong>🤖 Android (Chrome)</strong>
+          <ol>
+            <li>Open this app link in <b>Chrome</b>.</li>
+            <li>Tap the <b>⋮ menu</b> in the top corner.</li>
+            <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+          </ol>
+        </div>
+
+        <div class="install-note">
+          💡 Live forecasts come directly from <b>Open-Meteo</b> (free &amp; keyless) and cache locally for offline viewing.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

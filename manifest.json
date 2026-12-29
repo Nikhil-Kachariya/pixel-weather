@@ -1,0 +1,19 @@
+{
+  "name": "Pixel Weather — Cozy Dithered Forecast",
+  "short_name": "PixelWeather",
+  "description": "Free-forever animated pixel-art weather app with cozy landscapes, companions, aurora, and live Open-Meteo forecasts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1224",
+  "theme_color": "#262e49",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
