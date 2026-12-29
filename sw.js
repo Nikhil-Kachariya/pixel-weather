@@ -1,5 +1,5 @@
 // Offline-forever app shell cache for Pixel Weather
-const CACHE = 'pixel-weather-v12';
+const CACHE = 'pixel-weather-v13';
 const API_HOSTS = new Set([
   'api.open-meteo.com',
   'geocoding-api.open-meteo.com',

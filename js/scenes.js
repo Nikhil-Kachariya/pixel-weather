@@ -504,15 +504,19 @@ function renderGlen(s, ctx) {
   drawCelestial(s, orb, cloudCover, condition === 'fog' ? 0.65 : 0);
   drawClouds(s, horizonY, time, cloudCover, wind, condition, isNight);
 
-  // Far ridge + iconic Glen Orrin central peak
-  drawMountainRidge(s, horizonY, 12, 18, 62, 0.015, 1.5, 3, orb.x);
+  // Far ridge + iconic Glen Orrin central peak with smooth sculpted moonlight/sunlight fade
+  drawMountainRidge(s, horizonY, 12, 18, 62, 0.015, 1.4, 2.5, orb.x);
   for (let x = 58; x < 218; x++) {
     const dist = Math.abs(x - 128);
     const h = Math.max(0, 72 - dist * 0.95 + (fbm1D(x * 0.05, 33, 3) - 0.5) * 14);
     const topY = Math.floor(horizonY - h);
+    const sideAmt = x < 128 ? Math.max(0, Math.min(1, (128 - x) / 36)) : 0;
     for (let y = topY; y < horizonY; y++) {
-      const lit = x < 128 && y - topY < 28;
-      s.ditherShade(x, y, lit ? 2.6 : 1.25);
+      const fromTop = y - topY;
+      const topFade = Math.max(0, 1 - fromTop / 36);
+      const depth = fromTop / Math.max(1, h);
+      const shade = 1.25 + sideAmt * topFade * 1.15 - depth * 0.4;
+      s.ditherShade(x, y, shade);
     }
   }
 
